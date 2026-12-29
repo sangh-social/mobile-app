@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launch screen up to Android 11. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/maroon" />
+    <item>
+        <bitmap
+            android:gravity="center"
+            android:src="@drawable/launch_ring" />
+    </item>
+</layer-list>
