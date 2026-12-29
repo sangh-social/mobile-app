@@ -124,10 +124,11 @@ Crash reports and logs never contain tokens, login codes, names, emails, or the 
 
 | Part | Choice | Why | Not chosen |
 | --- | --- | --- | --- |
-| Colours | `AppColors` and `AppThemes`, from `docs/color-palette.md` | One source | Colours written in widgets |
+| Colours | `AppColors` and `AppThemes`, from the "Sangh app UI" design: one brand colour, no yellow | One source | Colours written in widgets |
+| Maroon in dark mode | `primary` is only a fill with white on top; `ColorScheme.emphasis` is used for anything drawn on the background | `#550000` on the dark background is about 1.3:1 | A lighter maroon in dark mode |
 | Success and warning | `SanghStatusColors` theme extension | Not part of `ColorScheme` | — |
 | Light and dark | `ThemeMode.system` | Built into Flutter | `theme_provider` |
-| Fonts | Bundled in the app | No download on first launch | Fetching with `google_fonts` |
+| Fonts | Poppins (400, 500, 600), bundled in the app | No download on first launch | Fetching with `google_fonts` |
 | Images and icons | flutter_gen, flutter_svg | Typos fail to compile | Path strings |
 
 ## 9. Testing
