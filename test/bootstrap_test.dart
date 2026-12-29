@@ -1,0 +1,23 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sangh/di/get_it.dart';
+import 'package:sangh/main_dev.dart' as dev;
+import 'package:sangh/main_prod.dart' as prod;
+import 'package:sangh/main_staging.dart' as staging;
+import 'package:sangh/presentation/screens/feed/feed_screen.dart';
+
+void main() {
+  tearDown(getIt.reset);
+
+  final entryPoints = {
+    'dev': dev.main,
+    'staging': staging.main,
+    'prod': prod.main,
+  };
+  for (final MapEntry(key: flavor, value: main) in entryPoints.entries) {
+    testWidgets('the $flavor app starts on the feed', (tester) async {
+      await main();
+      await tester.pumpAndSettle();
+      expect(find.byType(FeedScreen), findsOneWidget);
+    });
+  }
+}
