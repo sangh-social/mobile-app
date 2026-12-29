@@ -1,0 +1,17 @@
+{
+  "@@locale": "en",
+  "appName": "Sangh",
+  "@appName": {"description": "Name of the app, also read out for the wordmark"},
+  "tabFeed": "Feed",
+  "@tabFeed": {"description": "Main tab: posts from the user's groups"},
+  "tabGroups": "Groups",
+  "@tabGroups": {"description": "Main tab: the user's groups"},
+  "tabSearch": "Search",
+  "@tabSearch": {"description": "Main tab: find groups and people"},
+  "tabNotifications": "Notifications",
+  "@tabNotifications": {"description": "Main tab: past notifications"},
+  "notFoundTitle": "We can't find that page",
+  "@notFoundTitle": {"description": "Shown when a link opens a path the app does not have"},
+  "notFoundAction": "Go to your feed",
+  "@notFoundAction": {"description": "Button on the page-not-found screen"}
+}

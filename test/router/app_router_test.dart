@@ -1,0 +1,71 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:sangh/presentation/app.dart';
+import 'package:sangh/presentation/router/app_router.dart';
+import 'package:sangh/presentation/router/app_routes.dart';
+import 'package:sangh/presentation/screens/feed/feed_screen.dart';
+import 'package:sangh/presentation/screens/groups/groups_screen.dart';
+import 'package:sangh/presentation/screens/not_found/not_found_screen.dart';
+import 'package:sangh/presentation/screens/notifications/notifications_screen.dart';
+import 'package:sangh/presentation/screens/search/search_screen.dart';
+
+void main() {
+  late GoRouter router;
+
+  Future<void> pumpApp(WidgetTester tester) async {
+    router = createRouter();
+    addTearDown(router.dispose);
+    await tester.pumpWidget(SanghApp(router: router));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('opens on the feed', (tester) async {
+    await pumpApp(tester);
+    expect(find.byType(FeedScreen), findsOneWidget);
+  });
+
+  testWidgets('each tab opens its screen', (tester) async {
+    await pumpApp(tester);
+    final screens = {
+      'Groups': (GroupsScreen, AppRoutes.groups),
+      'Search': (SearchScreen, AppRoutes.search),
+      'Notifications': (NotificationsScreen, AppRoutes.notifications),
+      'Feed': (FeedScreen, AppRoutes.feed),
+    };
+    for (final MapEntry(key: tab, value: (screen, path)) in screens.entries) {
+      await tester.tap(find.bySemanticsLabel(tab).last);
+      await tester.pumpAndSettle();
+      expect(find.byType(screen), findsOneWidget, reason: tab);
+      expect(router.state.uri.path, path);
+    }
+  });
+
+  testWidgets('a tab keeps its place while another is open', (tester) async {
+    await pumpApp(tester);
+    final before = tester.element(find.byType(FeedScreen));
+    await tester.tap(find.bySemanticsLabel('Groups'));
+    await tester.pumpAndSettle();
+    expect(find.byType(FeedScreen), findsNothing);
+    await tester.tap(find.bySemanticsLabel('Feed'));
+    await tester.pumpAndSettle();
+    expect(tester.element(find.byType(FeedScreen)), same(before));
+  });
+
+  testWidgets('the root path goes to the feed', (tester) async {
+    await pumpApp(tester);
+    router.go('/');
+    await tester.pumpAndSettle();
+    expect(find.byType(FeedScreen), findsOneWidget);
+  });
+
+  testWidgets('an unknown path offers a way back to the feed', (tester) async {
+    await pumpApp(tester);
+    router.go('/nope');
+    await tester.pumpAndSettle();
+    expect(find.byType(NotFoundScreen), findsOneWidget);
+    await tester.tap(find.byType(FilledButton));
+    await tester.pumpAndSettle();
+    expect(find.byType(FeedScreen), findsOneWidget);
+  });
+}

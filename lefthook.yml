@@ -1,0 +1,14 @@
+# Git hooks, installed by `make setup`. They check and never change your files.
+lefthook: ./bin/lefthook
+
+pre-commit:
+  parallel: true
+  jobs:
+    - name: format
+      glob: "*.dart"
+      run: make fmt-check
+    - name: lint
+      glob: "*.dart"
+      run: make lint
+    - name: secrets
+      run: make secrets-staged
