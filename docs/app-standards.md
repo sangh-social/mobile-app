@@ -66,7 +66,7 @@ packages/sangh_api/        generated API client
 | Unknown enum values | Read as "unknown", never a crash | The backend may add values (backend topic 11) | — |
 | Headers | `X-App-Version` and `X-Platform` on every request | Minimum version check (backend topic 11) | — |
 
-A2 picks the serializer. It must handle unknown enum values and tell an absent field from `null` in PATCH requests. If `dart-dio` cannot do both, stop and agree on an alternative.
+A2 picks the serializer. It must handle unknown enum values. `dart-dio` leaves out `null` fields in requests, so the API never uses `null` in a PATCH: an empty string clears a text, and anything else has its own `DELETE`, such as `DELETE /me/photo` (backend topic 11).
 
 **HTTP behaviour (dio)**
 
