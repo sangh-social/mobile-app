@@ -34,6 +34,11 @@ class TokenStorage {
 
   Tokens? _tokens;
   Future<void>? _loading;
+  int _session = 0;
+
+  /// Changes whenever someone signs in or out, so a late request can tell that it
+  /// belongs to an earlier session.
+  int get session => _session;
 
   Future<Tokens?> read() async {
     try {
@@ -45,9 +50,15 @@ class TokenStorage {
     return _tokens;
   }
 
-  /// The new tokens count from this moment, even if saving them fails: the server
-  /// has already replaced the old ones.
+  /// Starts a session, after a sign-in.
   Future<void> save(Tokens tokens) {
+    _session++;
+    return replace(tokens);
+  }
+
+  /// Puts new tokens in the same session. They count from this moment, even if
+  /// saving them fails: the server has already replaced the old ones.
+  Future<void> replace(Tokens tokens) {
     _set(tokens);
     return _secure.write(
       key: _key,
@@ -56,6 +67,7 @@ class TokenStorage {
   }
 
   Future<void> clear() {
+    _session++;
     _set(null);
     return _secure.delete(key: _key);
   }

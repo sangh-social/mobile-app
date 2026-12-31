@@ -2,7 +2,10 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:sangh/data/data_source/token_storage.dart';
 import 'package:sangh/data/utils/api_client.dart';
 import 'package:sangh/data/utils/app_error.dart';
@@ -11,11 +14,14 @@ import 'package:sangh/data/utils/session_events.dart';
 import 'package:sangh/domain/utils/flavor.dart';
 import 'package:sangh/domain/utils/session_event.dart';
 import 'package:sangh_api/sangh_api.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../helpers/fake_phone.dart';
 import '../helpers/fake_server.dart';
 
 const _refresh = '/auth/refresh';
+
+class _MockSecureStorage extends Mock implements FlutterSecureStorage {}
 
 void main() {
   late TokenStorage storage;
@@ -212,6 +218,45 @@ void main() {
     });
   });
 
+  group('a request from before another user signed in', () {
+    // Accepts any token of the other user, so a repeat would succeed.
+    ResponseBody acceptOther(RequestOptions request) =>
+        request.headers['Authorization'] == 'Bearer other'
+        ? json(200, meJson())
+        : apiError(401, 'token_expired');
+
+    Future<void> switchUser() async {
+      await storage.clear();
+      await storage.save(const Tokens(access: 'other', refresh: 'x1'));
+    }
+
+    test('is not repeated as that user after an expired token', () async {
+      server.answer = (request) async {
+        final answer = acceptOther(request);
+        await switchUser();
+        return answer;
+      };
+      await failure(
+        () => api.getMeApi().updateMe(
+          updateMeRequest: UpdateMeRequest((b) => b.name = 'Asha'),
+        ),
+      );
+      expect(server.sentTokens, ['Bearer old']);
+      expect((await storage.read())!.access, 'other');
+      expect(events, isEmpty);
+    });
+
+    test('is not retried as that user after a network error', () async {
+      server.answer = (request) async {
+        if (server.requests.length > 1) return acceptOther(request);
+        await switchUser();
+        return offline(request);
+      };
+      await failure(getMe);
+      expect(server.sentTokens, ['Bearer old']);
+    });
+  });
+
   group('401 unauthenticated', () {
     test('ends the session', () async {
       server.answer = (_) => apiError(401, 'unauthenticated');
@@ -334,6 +379,22 @@ void main() {
         );
       },
     );
+
+    test('from the phone storage are storage errors', () async {
+      final secure = _MockSecureStorage();
+      when(() => secure.read(key: any(named: 'key')))
+          .thenThrow(PlatformException(code: 'locked'));
+      final broken = createApiClient(
+        flavor: Flavor.prod,
+        appVersion: '1.2.3',
+        storage: TokenStorage(secure, SharedPreferencesAsync()),
+        events: SessionEvents(),
+        adapter: server,
+      );
+      final error = await failure(() => broken.getMeApi().getMe());
+      expect(error.type, ErrorType.storage);
+      expect(server.requests, isEmpty);
+    });
 
     test('an answer that cannot be read is unexpected', () async {
       server.answer = (_) => json(200, {'user': 1});

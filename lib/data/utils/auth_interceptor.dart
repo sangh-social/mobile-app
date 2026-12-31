@@ -11,6 +11,7 @@ class AuthInterceptor extends Interceptor {
   AuthInterceptor(this._dio, this._refreshApi, this._storage, this._events);
 
   static const _tokenKey = 'access_token';
+  static const _sessionKey = 'session';
   static const _repeatedKey = 'repeated_after_refresh';
 
   final Dio _dio;
@@ -32,6 +33,16 @@ class AuthInterceptor extends Interceptor {
     if (!_needsToken(options)) return handler.next(options);
     try {
       final token = (await _storage.read())?.access;
+      // A repeated request must never run as whoever signed in since.
+      final session = options.extra[_sessionKey] ??= _storage.session;
+      if (session != _storage.session) {
+        return handler.reject(
+          DioException.requestCancelled(
+            requestOptions: options,
+            reason: 'the session it belongs to is over',
+          ),
+        );
+      }
       options.extra[_tokenKey] = token;
       if (token != null) options.headers['Authorization'] = 'Bearer $token';
       handler.next(options);
@@ -100,7 +111,7 @@ class AuthInterceptor extends Interceptor {
     if (await _storage.read() != old) return null;
     final tokens = Tokens(access: pair.accessToken, refresh: pair.refreshToken);
     try {
-      await _storage.save(tokens);
+      await _storage.replace(tokens);
     } on PlatformException {
       // They still work from memory until the app closes.
     }

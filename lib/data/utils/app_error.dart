@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:equatable/equatable.dart';
+import 'package:flutter/services.dart';
 
 enum ErrorType { network, api, storage, unknown }
 
@@ -20,8 +21,12 @@ class AppError extends Equatable {
   factory AppError.fromDio(DioException e) {
     final response = e.response;
     if (response == null) {
-      final type = isNetworkError(e) ? ErrorType.network : ErrorType.unknown;
-      return AppError(type, cause: e);
+      return AppError(switch (e.error) {
+        _ when isNetworkError(e) => ErrorType.network,
+        PlatformException() =>
+          ErrorType.storage, // the tokens could not be read
+        _ => ErrorType.unknown,
+      }, cause: e);
     }
     final body = errorBody(response);
     return AppError(

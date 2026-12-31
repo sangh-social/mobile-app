@@ -74,10 +74,9 @@ api: ## Rebuild the API client; to move to another spec release: make api V=v0.2
 	{ test -z "$$stale" || { echo "No longer in the spec, delete with their .g.dart files:"; echo "$$stale"; exit 1; }; }
 
 api-check: ## Check that the API client matches its spec release
-	@mkdir -p build && before=$$(mktemp -d -p build api-before.XXXXXX) && \
-	cp -r $(API)/lib "$$before" && \
-	$(MAKE) --no-print-directory api && \
-	diff -ru "$$before/lib" $(API)/lib || { echo "$(API) was out of date and is now rebuilt: commit it"; exit 1; }
+	@sums() { find $(API)/lib -type f | sort | xargs sha256sum; } && \
+	before=$$(sums) && $(MAKE) --no-print-directory api && \
+	{ test "$$before" = "$$(sums)" || { echo "$(API) was out of date and is now rebuilt: commit it"; exit 1; }; }
 
 fmt: ## Format the code
 	$(DART) format lib test
