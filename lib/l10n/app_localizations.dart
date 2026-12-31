@@ -132,6 +132,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Go to your feed'**
   String get notFoundAction;
+
+  /// Shown when this version of the app is no longer supported
+  ///
+  /// In en, this message translates to:
+  /// **'Update Sangh to continue'**
+  String get updateTitle;
+
+  /// Under updateTitle on the blocking update screen
+  ///
+  /// In en, this message translates to:
+  /// **'This version is no longer supported. Install the latest one to keep using Sangh.'**
+  String get updateBody;
+
+  /// The request got no answer
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t reach Sangh. Check your internet connection and try again.'**
+  String get errorNetwork;
+
+  /// The server cannot answer for now
+  ///
+  /// In en, this message translates to:
+  /// **'Sangh isn\'t available right now. Try again in a moment.'**
+  String get errorUnavailable;
+
+  /// The session is over
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve been signed out. Sign in again to continue.'**
+  String get errorSignedOut;
+
+  /// Rate limited, with no known waiting time
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Try again later.'**
+  String get errorRateLimited;
+
+  /// Rate limited
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Try again in {count, plural, =1{1 second} other{{count} seconds}}.'**
+  String errorRateLimitedSeconds(int count);
+
+  /// Rate limited
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Try again in {count, plural, =1{1 minute} other{{count} minutes}}.'**
+  String errorRateLimitedMinutes(int count);
+
+  /// Rate limited
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Try again in {count, plural, =1{1 hour} other{{count} hours}}.'**
+  String errorRateLimitedHours(int count);
+
+  /// Any error without its own text
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Try again.'**
+  String get errorUnexpected;
+
+  /// The id lets a tester point us to the log line
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Try again.\nError ID: {requestId}'**
+  String errorUnexpectedWithId(String requestId);
 }
 
 class _AppLocalizationsDelegate

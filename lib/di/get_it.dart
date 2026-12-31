@@ -7,6 +7,8 @@ final GetIt getIt = GetIt.instance;
 
 /// Registers everything the app injects. The flavor's name is the injectable
 /// environment, so a class can be registered for one flavor only.
-@InjectableInit()
-Future<void> configureDependencies(Flavor flavor) async =>
-    getIt.init(environment: flavor.name);
+@InjectableInit(ignoreUnregisteredTypes: [Flavor])
+Future<void> configureDependencies(Flavor flavor) async {
+  getIt.registerSingleton(flavor);
+  await getIt.init(environment: flavor.name);
+}

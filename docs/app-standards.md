@@ -66,7 +66,7 @@ packages/sangh_api/        generated API client
 | Unknown enum values | Read as "unknown", never a crash | The backend may add values (backend topic 11) | — |
 | Headers | `X-App-Version` and `X-Platform` on every request | Minimum version check (backend topic 11) | — |
 
-A2 picks the serializer. It must handle unknown enum values. `dart-dio` leaves out `null` fields in requests, so the API never uses `null` in a PATCH: an empty string clears a text, and anything else has its own `DELETE`, such as `DELETE /me/photo` (backend topic 11).
+The serializer is `built_value`, with the generator's `enumUnknownDefaultCase`: an unknown value becomes `unknownDefaultOpenApi`, which a test proves. `dart-dio` leaves out `null` fields in requests, so the API never uses `null` in a PATCH: an empty string clears a text, and anything else has its own `DELETE`, such as `DELETE /me/photo` (backend topic 11).
 
 **HTTP behaviour (dio)**
 
@@ -77,7 +77,7 @@ A2 picks the serializer. It must handle unknown enum values. `dart-dio` leaves o
 | Refresh fails because of the network | Stay signed in and show a network error | Weak 4G must not sign anyone out |
 | 426 `app_update_required` | Blocking update screen | Backend topic 11 |
 | 429 | No automatic retry; show when to try again, from `Retry-After` | — |
-| Automatic retries | GETs only, on network errors and 503 | Repeating a write could do it twice |
+| Automatic retries | GETs only, on network errors and 503. One exception: a refresh that got no answer is repeated once, at once | Repeating a write could do it twice; a refresh is safe to repeat for 60 seconds, and its lost answer would otherwise sign the user out |
 | Creates | Where the spec asks for an `Idempotency-Key`: a UUID per user action, reused when that action is retried | No duplicate posts |
 | Photos | Straight to S3 with a presigned POST, by a separate dio without our token | Backend topic 16; the old document's presigned PUT is out |
 
@@ -103,7 +103,7 @@ A2 picks the serializer. It must handle unknown enum values. `dart-dio` leaves o
 | What users see | Our own text, chosen by API `code`, with a general fallback | The server's message is only a developer aid (backend topic 4) | `e.toString()` or server text |
 | Unexpected errors | Show the request id | A tester can quote it to find the log line | — |
 | Language | English only; all text in ARB files from the first screen | Cheap now, slow to add later | Text inside widgets |
-| Debugging | A dio logger in dev builds only, with tokens, login codes and emails hidden | Generated code rarely needs opening | `print` |
+| Debugging | A dio logger in dev builds only: method, path, status, error code and request id. Never headers, bodies or query text | Generated code rarely needs opening | `print` |
 | Crash reports | Firebase Crashlytics, off in dev | Backend topic 15 | Sentry |
 
 Crash reports and logs never contain tokens, login codes, names, emails, or the text of posts, comments and messages.
@@ -112,7 +112,7 @@ Crash reports and logs never contain tokens, login codes, names, emails, or the 
 
 | Part | Choice | Why | Not chosen |
 | --- | --- | --- | --- |
-| Tokens | `flutter_secure_storage`, left out of Android backups | Encrypted by the phone | Shared preferences |
+| Tokens | `flutter_secure_storage`; nothing in the app is in Android backups or copied to a new phone | Encrypted by the phone | Shared preferences |
 | First launch | Clear secure storage | The iOS keychain can survive an uninstall | — |
 | Small settings | `shared_preferences` | Known | — |
 | Offline, Phase 1 | Nothing saved | Nothing worth saving yet | — |

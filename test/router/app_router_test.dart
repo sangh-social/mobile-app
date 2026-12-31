@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sangh/domain/utils/session_event.dart';
 import 'package:sangh/presentation/app.dart';
+import 'package:sangh/presentation/cubits/session/session_cubit.dart';
 import 'package:sangh/presentation/router/app_router.dart';
 import 'package:sangh/presentation/router/app_routes.dart';
 import 'package:sangh/presentation/screens/feed/feed_screen.dart';
@@ -9,12 +11,19 @@ import 'package:sangh/presentation/screens/groups/groups_screen.dart';
 import 'package:sangh/presentation/screens/not_found/not_found_screen.dart';
 import 'package:sangh/presentation/screens/notifications/notifications_screen.dart';
 import 'package:sangh/presentation/screens/search/search_screen.dart';
+import 'package:sangh/presentation/screens/update/update_screen.dart';
+
+import '../helpers/fake_repositories.dart';
 
 void main() {
   late GoRouter router;
+  late FakeSessionRepository session;
 
   Future<void> pumpApp(WidgetTester tester) async {
-    router = createRouter();
+    session = FakeSessionRepository();
+    final cubit = SessionCubit(session, FakeAppVersionRepository());
+    addTearDown(cubit.close);
+    router = createRouter(cubit);
     addTearDown(router.dispose);
     await tester.pumpWidget(SanghApp(router: router));
     await tester.pumpAndSettle();
@@ -55,6 +64,26 @@ void main() {
   testWidgets('the root path goes to the feed', (tester) async {
     await pumpApp(tester);
     router.go('/');
+    await tester.pumpAndSettle();
+    expect(find.byType(FeedScreen), findsOneWidget);
+  });
+
+  testWidgets('a required update blocks every screen', (tester) async {
+    await pumpApp(tester);
+    session.controller.add(SessionEvent.updateRequired);
+    await tester.pumpAndSettle();
+    expect(find.byType(UpdateScreen), findsOneWidget);
+    expect(router.canPop(), isFalse);
+    router.go(AppRoutes.groups);
+    await tester.pumpAndSettle();
+    expect(find.byType(UpdateScreen), findsOneWidget);
+  });
+
+  testWidgets('the update screen cannot be opened without a reason', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    router.go(AppRoutes.update);
     await tester.pumpAndSettle();
     expect(find.byType(FeedScreen), findsOneWidget);
   });

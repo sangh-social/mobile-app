@@ -10,20 +10,78 @@
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 
+import 'package:flutter_secure_storage/flutter_secure_storage.dart' as _i558;
 import 'package:get_it/get_it.dart' as _i174;
 import 'package:go_router/go_router.dart' as _i583;
 import 'package:injectable/injectable.dart' as _i526;
+import 'package:package_info_plus/package_info_plus.dart' as _i655;
+import 'package:sangh/data/data_source/token_storage.dart' as _i252;
+import 'package:sangh/data/repositories/app_version_repository_impl.dart'
+    as _i737;
+import 'package:sangh/data/repositories/session_repository_impl.dart' as _i335;
+import 'package:sangh/data/utils/session_events.dart' as _i190;
 import 'package:sangh/di/di_module.dart' as _i704;
+import 'package:sangh/domain/repositories/app_version_repository.dart' as _i396;
+import 'package:sangh/domain/repositories/session_repository.dart' as _i729;
+import 'package:sangh/domain/utils/flavor.dart' as _i80;
+import 'package:sangh/presentation/cubits/session/session_cubit.dart' as _i615;
+import 'package:sangh_api/sangh_api.dart' as _i445;
+import 'package:shared_preferences/shared_preferences.dart' as _i460;
 
 extension GetItInjectableX on _i174.GetIt {
   // initializes the registration of main-scope dependencies inside of GetIt
-  _i174.GetIt init({
+  Future<_i174.GetIt> init({
     String? environment,
     _i526.EnvironmentFilter? environmentFilter,
-  }) {
+  }) async {
     final gh = _i526.GetItHelper(this, environment, environmentFilter);
     final injectableModule = _$InjectableModule();
-    gh.lazySingleton<_i583.GoRouter>(() => injectableModule.router);
+    await gh.factoryAsync<_i655.PackageInfo>(
+      () => injectableModule.packageInfo,
+      preResolve: true,
+    );
+    gh.lazySingleton<_i190.SessionEvents>(() => _i190.SessionEvents());
+    gh.lazySingleton<_i558.FlutterSecureStorage>(
+      () => injectableModule.secureStorage,
+    );
+    gh.lazySingleton<_i460.SharedPreferencesAsync>(
+      () => injectableModule.preferences,
+    );
+    gh.lazySingleton<_i252.TokenStorage>(
+      () => _i252.TokenStorage(
+        gh<_i558.FlutterSecureStorage>(),
+        gh<_i460.SharedPreferencesAsync>(),
+      ),
+    );
+    gh.lazySingleton<_i729.SessionRepository>(
+      () => _i335.SessionRepositoryImpl(
+        gh<_i252.TokenStorage>(),
+        gh<_i190.SessionEvents>(),
+      ),
+    );
+    gh.lazySingleton<_i445.SanghApi>(
+      () => injectableModule.api(
+        gh<_i80.Flavor>(),
+        gh<_i655.PackageInfo>(),
+        gh<_i252.TokenStorage>(),
+        gh<_i190.SessionEvents>(),
+      ),
+    );
+    gh.lazySingleton<_i396.AppVersionRepository>(
+      () => _i737.AppVersionRepositoryImpl(
+        gh<_i445.SanghApi>(),
+        gh<_i655.PackageInfo>(),
+      ),
+    );
+    gh.lazySingleton<_i615.SessionCubit>(
+      () => _i615.SessionCubit(
+        gh<_i729.SessionRepository>(),
+        gh<_i396.AppVersionRepository>(),
+      ),
+    );
+    gh.lazySingleton<_i583.GoRouter>(
+      () => injectableModule.router(gh<_i615.SessionCubit>()),
+    );
     return this;
   }
 }

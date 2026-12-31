@@ -11,6 +11,7 @@ Flutter app for Sangh, Android and iOS. Work follows `../monolith-backend/docs/t
 - `make check`: everything the CI `check` job runs. It must pass before a commit.
 - `make run`: the dev app on the connected phone
 - `make gen`: after changing an injected class, an asset or `lib/l10n/app_en.arb`. Commit the result; never edit it by hand.
+- `make api V=vX.Y.Z`: move to another release of the API spec and rebuild `packages/sangh_api`. Only its `lib/` is generated; never edit that by hand.
 - `make test`, `fvm flutter test test/router/app_router_test.dart`
 - `make lint`, `make fmt`
 
@@ -27,6 +28,10 @@ Always use `fvm flutter` and `fvm dart`, so the version in `.fvmrc` is used.
 
 - `colorScheme.primary` is maroon in dark mode too, and cannot be seen on the dark background. Use it only as a fill; draw on the background with `colorScheme.emphasis`.
 - `colorScheme.error` is about 3.9:1 on white: fine for icons and borders, too weak for small text.
+
+- The interceptor order in `lib/data/utils/api_client.dart` matters, and the refresh call must use its own dio, without `AuthInterceptor`.
+- Never print or log a request or response body, an `AppError.cause` or `Tokens`. They hold personal data.
+- Tests that touch storage or the app version call `setUpFakePhone()`; tests of HTTP behaviour use `FakeServer`, so the real interceptors run.
 
 ## Git
 
