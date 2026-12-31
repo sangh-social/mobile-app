@@ -1,0 +1,4 @@
+# Generated code: the app's tests compile it, and its style is not ours to fix.
+analyzer:
+  exclude:
+    - lib/**

@@ -5,7 +5,10 @@ import 'package:sangh/main_prod.dart' as prod;
 import 'package:sangh/main_staging.dart' as staging;
 import 'package:sangh/presentation/screens/feed/feed_screen.dart';
 
+import 'helpers/fake_phone.dart';
+
 void main() {
+  setUp(setUpFakePhone);
   tearDown(getIt.reset);
 
   final entryPoints = {
