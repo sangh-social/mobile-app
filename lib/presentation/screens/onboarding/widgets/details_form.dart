@@ -7,6 +7,7 @@ import 'package:sangh/presentation/cubits/onboarding/onboarding_cubit.dart';
 import 'package:sangh/presentation/screens/onboarding/widgets/adult_checkbox.dart';
 import 'package:sangh/presentation/screens/onboarding/widgets/preview_card.dart';
 import 'package:sangh/presentation/screens/widgets/button_spinner.dart';
+import 'package:sangh/presentation/screens/widgets/error_line.dart';
 import 'package:sangh/presentation/screens/widgets/form_page.dart';
 import 'package:sangh/presentation/utils/error_text.dart';
 
@@ -114,11 +115,15 @@ class _DetailsFormState extends State<DetailsForm> {
         ),
         const SizedBox(height: 24),
         const Spacer(),
-        Text(
-          l10n.detailsNote,
-          textAlign: TextAlign.center,
-          style: theme.textTheme.bodySmall?.copyWith(color: muted),
-        ),
+        // Not a snackbar, which would cover the button.
+        if (form.error case final error?)
+          ErrorLine(errorText(l10n, error))
+        else
+          Text(
+            l10n.detailsNote,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodySmall?.copyWith(color: muted),
+          ),
         const SizedBox(height: 14),
         FilledButton(
           onPressed: form.canContinue ? cubit.save : null,

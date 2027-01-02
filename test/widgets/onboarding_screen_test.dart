@@ -93,7 +93,11 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(find.textContaining('internet connection'), findsOneWidget);
-    expect(canContinue(tester), isTrue);
+    // The message is clear of the button, which works again at once.
+    profile.calls.clear();
+    await tester.tap(find.byType(FilledButton));
+    await tester.pump();
+    expect(profile.calls, contains('age'));
   });
 
   testWidgets('says what is wrong with a username', (tester) async {

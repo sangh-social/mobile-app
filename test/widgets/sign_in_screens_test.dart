@@ -89,6 +89,9 @@ void main() {
         await tester.pump();
         expect(find.textContaining(text), findsOneWidget);
         expect(find.text('asha@example.com'), findsOneWidget);
+        await tester.tap(find.byType(FilledButton));
+        await tester.pump();
+        expect(auth.sentTo, hasLength(2));
       });
     }
   });
@@ -195,7 +198,9 @@ void main() {
       await tester.pump();
       await tester.pump();
       expect(find.textContaining("couldn't send your code"), findsOneWidget);
-      expect(find.text('Resend code'), findsOneWidget);
+      // Nothing covers the other ways on.
+      expect(find.text('Resend code').hitTestable(), findsOneWidget);
+      expect(find.text('Use a different email').hitTestable(), findsOneWidget);
     });
 
     testWidgets('screen readers get one labelled field', (tester) async {
@@ -214,6 +219,12 @@ void main() {
       ('123456', '1234567', '7'), // typing again after a wrong code
       ('123456', '12345', '12345'),
       ('', '12345678', '123456'),
+      ('', '०१२३४५', '012345'), // Devanagari
+      ('', '௧௨௩', '123'), // Tamil
+      ('', '０９８７６５', '098765'), // full-width
+      ('', '۱۲۳۴۵۶', '123456'), // Persian and Urdu
+      ('12', '12३', '123'), // mixed
+      ('', 'a½²', ''),
     ]) {
       final value = CodeFormatter().formatEditUpdate(
         TextEditingValue(text: before),

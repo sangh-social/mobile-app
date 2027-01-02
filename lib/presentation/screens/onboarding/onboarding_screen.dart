@@ -13,14 +13,7 @@ class OnboardingScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return BlocConsumer<OnboardingCubit, OnboardingState>(
-      listener: (context, state) {
-        if (state case OnboardingForm(:final error?)) {
-          ScaffoldMessenger.of(context)
-            ..hideCurrentSnackBar()
-            ..showSnackBar(SnackBar(content: Text(errorText(l10n, error))));
-        }
-      },
+    return BlocBuilder<OnboardingCubit, OnboardingState>(
       builder: (context, state) => switch (state) {
         OnboardingLoading() => Scaffold(
           body: Center(

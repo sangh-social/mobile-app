@@ -53,9 +53,14 @@ GoRouter createRouter(SessionCubit session) {
       ),
       GoRoute(
         path: AppRoutes.onboarding,
-        builder: (context, state) => BlocProvider(
-          create: (_) => getIt<OnboardingCubit>()..load(),
-          child: const OnboardingScreen(),
+        // Without an animation, because onboarding may turn out to be done and
+        // lead back at once. The tabs cannot open again while they still slide out.
+        pageBuilder: (context, state) => NoTransitionPage(
+          key: state.pageKey,
+          child: BlocProvider(
+            create: (_) => getIt<OnboardingCubit>()..load(),
+            child: const OnboardingScreen(),
+          ),
         ),
       ),
       // Each branch has its own navigator, so a tab keeps its place.

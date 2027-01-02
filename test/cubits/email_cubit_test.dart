@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:either_dart/either.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -59,4 +61,30 @@ void main() {
       ..send('asha@example.com'),
     verify: (_) => expect(auth.sentTo, hasLength(1)),
   );
+
+  blocTest<EmailCubit, EmailState>(
+    'correcting the address takes the error away',
+    setUp: () => auth.onSend = () => const Left(offline),
+    build: () => EmailCubit(auth),
+    act: (cubit) async {
+      await cubit.send('asha@example.com');
+      cubit.edited();
+    },
+    skip: 2,
+    expect: () => const [EmailEditing()],
+  );
+
+  test('an answer after the screen closed is ignored', () async {
+    final answer = Completer<Either<AppError, void>>();
+    auth.onSend = () => answer.future;
+    final cubit = EmailCubit(auth);
+    final done = cubit.send('asha@example.com');
+    await cubit.close();
+    answer.complete(const Right(null));
+    await done; // emitting would throw
+  });
+
+  test('the address is never printed', () {
+    expect('${const EmailSent('asha@example.com')}', isNot(contains('asha')));
+  });
 }

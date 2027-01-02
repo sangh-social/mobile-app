@@ -106,7 +106,7 @@ class CodeField extends StatelessWidget {
   }
 }
 
-/// Keeps only digits, so a code pasted as `123 456` works. When there are more
+/// Keeps only digits, of any script, so a code pasted as `123 456` works. When there are more
 /// than six, the new ones replace the old: typing after a wrong code starts again,
 /// and a pasted code wins over what was typed.
 @visibleForTesting
@@ -116,7 +116,7 @@ class CodeFormatter extends TextInputFormatter {
     TextEditingValue oldValue,
     TextEditingValue newValue,
   ) {
-    var digits = newValue.text.replaceAll(RegExp('[^0-9]'), '');
+    var digits = _latinDigits(newValue.text);
     if (digits.length > CodeField.length) {
       if (digits.startsWith(oldValue.text)) {
         digits = digits.substring(oldValue.text.length);
@@ -128,4 +128,23 @@ class CodeFormatter extends TextInputFormatter {
       selection: TextSelection.collapsed(offset: digits.length),
     );
   }
+
+  /// The zero of each script whose digits a keyboard may type. Unicode puts the
+  /// other nine right after it.
+  static const _zeros = [
+    0x0030, // 0
+    0x0660, 0x06F0, // Arabic, Persian and Urdu
+    0x0966, 0x09E6, 0x0A66, 0x0AE6, // Devanagari, Bengali, Gurmukhi, Gujarati
+    0x0B66, 0x0BE6, 0x0C66, 0x0CE6, 0x0D66, // Odia to Malayalam
+    0x1C50, 0xABF0, // Ol Chiki (Santali), Meetei Mayek (Manipuri)
+    0x0DE6, 0x0E50, 0x0ED0, 0x0F20, // Sinhala, Thai, Lao, Tibetan
+    0x1040, 0x17E0, // Burmese, Khmer
+    0xFF10, // full-width, from Chinese and Japanese keyboards
+  ];
+
+  static String _latinDigits(String text) => [
+    for (final char in text.runes)
+      for (final zero in _zeros)
+        if (char >= zero && char <= zero + 9) char - zero,
+  ].join();
 }

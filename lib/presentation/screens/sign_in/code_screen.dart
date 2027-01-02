@@ -43,17 +43,12 @@ class _CodeScreenState extends State<CodeScreen> {
   }
 
   void _onChange(BuildContext context, CodeState state) {
-    final l10n = AppLocalizations.of(context);
-    final message = switch (state) {
-      CodeResendFailed(:final error) => sendCodeErrorText(l10n, error),
+    if (state case CodeAccepted(restored: true)) {
       // It stays while the router opens the next screen.
-      CodeAccepted(restored: true) => l10n.welcomeBack,
-      _ => null,
-    };
-    if (message == null) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppLocalizations.of(context).welcomeBack)),
+      );
+    }
   }
 
   @override
@@ -127,6 +122,10 @@ class _CodeScreenState extends State<CodeScreen> {
               resendAt: state.resendAt,
               onPressed: busy ? null : _resend,
             ),
+            if (state case CodeResendFailed(:final error)) ...[
+              const SizedBox(height: 10),
+              ErrorLine(sendCodeErrorText(l10n, error)),
+            ],
             const SizedBox(height: 24),
             const Spacer(),
             TextButton(

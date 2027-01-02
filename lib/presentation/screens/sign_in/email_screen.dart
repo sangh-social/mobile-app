@@ -30,20 +30,8 @@ class _EmailScreenState extends State<EmailScreen> {
   void _send() => context.read<EmailCubit>().send(_email.text);
 
   void _onChange(BuildContext context, EmailState state) {
-    switch (state) {
-      case EmailSent(:final email):
-        context.go(AppRoutes.code, extra: email);
-      case EmailFailed(:final error):
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(
-              content: Text(
-                sendCodeErrorText(AppLocalizations.of(context), error),
-              ),
-            ),
-          );
-      case EmailEditing() || EmailInvalid() || EmailSending():
+    if (state case EmailSent(:final email)) {
+      context.go(AppRoutes.code, extra: email);
     }
   }
 
@@ -56,6 +44,11 @@ class _EmailScreenState extends State<EmailScreen> {
       listener: _onChange,
       builder: (context, state) {
         final sending = state is EmailSending;
+        final problem = switch (state) {
+          EmailInvalid() => l10n.emailInvalid,
+          EmailFailed(:final error) => sendCodeErrorText(l10n, error),
+          _ => null,
+        };
         return FormPage(
           children: [
             const SizedBox(height: 48),
@@ -88,9 +81,9 @@ class _EmailScreenState extends State<EmailScreen> {
                 onSubmitted: (_) => _send(),
               ),
             ),
-            if (state is EmailInvalid) ...[
+            if (problem != null) ...[
               const SizedBox(height: 8),
-              ErrorLine(l10n.emailInvalid),
+              ErrorLine(problem),
             ],
             const SizedBox(height: 12),
             FilledButton(

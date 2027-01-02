@@ -36,6 +36,8 @@ class EmailCubit extends Cubit<EmailState> {
 
   /// Takes the message away once the user starts to correct the address.
   void edited() {
-    if (state is EmailInvalid) emit(const EmailEditing());
+    if (state is EmailInvalid || state is EmailFailed) {
+      emit(const EmailEditing());
+    }
   }
 }

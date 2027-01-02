@@ -18,8 +18,11 @@ class SessionCubit extends Cubit<SessionState> {
     _events = _session.events.listen((event) {
       switch (event) {
         case SessionEvent.ended:
+          _askedAgain = false;
           unawaited(_session.saveOnboarded(false)); // the next user may be new
           _change(const SessionSignedOut());
+        case SessionEvent.onboardingRequired:
+          _openOnboarding();
         case SessionEvent.updateRequired:
           _change(const SessionUpdateRequired());
       }
@@ -29,6 +32,9 @@ class SessionCubit extends Cubit<SessionState> {
   final SessionRepository _session;
   final AppVersionRepository _appVersion;
   late final StreamSubscription<SessionEvent> _events;
+
+  /// Whether the server has already sent this session back to onboarding.
+  bool _askedAgain = false;
 
   /// Reads the saved session. It needs no network, so the first screen can wait
   /// for it.
@@ -57,6 +63,16 @@ class SessionCubit extends Cubit<SessionState> {
     if (required.fold((_) => false, (required) => required)) {
       _change(const SessionUpdateRequired());
     }
+  }
+
+  /// What the phone saved was wrong. Onboarding asks the server, which may say that
+  /// it is done after all, so this happens once: a server that contradicts itself
+  /// must not send the user back and forth.
+  void _openOnboarding() {
+    if (_askedAgain || state != const SessionSignedIn(onboarded: true)) return;
+    _askedAgain = true;
+    unawaited(_session.saveOnboarded(false));
+    _change(const SessionSignedIn(onboarded: false));
   }
 
   void _change(SessionState next) {

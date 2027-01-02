@@ -80,6 +80,60 @@ void main() {
     });
   });
 
+  test('answers after the screen closed are ignored', () async {
+    Future<void> closeDuring<T>(
+      OnboardingCubit cubit,
+      Future<void> Function() call,
+      Completer<Either<AppError, T>> answer,
+      T value,
+    ) async {
+      final done = call();
+      await pumpEventQueue();
+      await cubit.close();
+      answer.complete(Right(value));
+      await done; // emitting would throw
+    }
+
+    final me = Completer<Either<AppError, Me>>();
+    profile.onGet = () => me.future;
+    final loading = OnboardingCubit(profile, session);
+    await closeDuring(loading, loading.load, me, newUser());
+
+    Future<OnboardingCubit> filledIn() async {
+      profile
+        ..onGet = (() => Right(newUser(name: 'Asha', handle: 'asha.r')))
+        ..onCheck = (_) => Right(handle(available: true));
+      final cubit = OnboardingCubit(profile, session);
+      await cubit.load();
+      await Future<void>.delayed(OnboardingCubit.typingPause * 1.1);
+      return cubit..adultChanged(true);
+    }
+
+    final age = Completer<Either<AppError, Me>>();
+    profile.onConfirmAge = () => age.future;
+    final saving = await filledIn();
+    await closeDuring(saving, saving.save, age, newUser());
+    expect(profile.calls.last, 'age');
+
+    final check = Completer<Either<AppError, HandleAvailability>>();
+    final checking = await filledIn();
+    profile.onCheck = (_) => check.future;
+    checking.handleChanged('asha.rao');
+    await closeDuring(
+      checking,
+      () => Future<void>.delayed(OnboardingCubit.typingPause * 1.1),
+      check,
+      handle(available: true),
+    );
+  });
+
+  test('the name is never printed', () {
+    expect(
+      '${const OnboardingForm(name: 'Asha', handle: 'asha.r', adult: true)}',
+      isNot(contains(RegExp('asha', caseSensitive: false))),
+    );
+  });
+
   group('username', () {
     test('a wrong format is found without the server', () {
       onForm((time) {
@@ -215,6 +269,38 @@ void main() {
         time.flushMicrotasks();
         expect(profile.calls, ['update Asha Rao asha.r']);
         expect(session.state, const SessionSignedIn(onboarded: true));
+      });
+    });
+
+    test('a double tap saves once', () {
+      onForm((time) {
+        fillIn(time);
+        unawaited(cubit.save());
+        unawaited(cubit.save());
+        time.flushMicrotasks();
+        expect(profile.calls, ['age', 'update Asha Rao asha.r']);
+      });
+    });
+
+    test('an age the server has already is not sent again', () {
+      profile.onGet = () => Right(newUser(ageConfirmed: true));
+      onForm((time) {
+        fillIn(time);
+        unawaited(cubit.save());
+        time.flushMicrotasks();
+        expect(profile.calls, ['update Asha Rao asha.r']);
+      });
+    });
+
+    test('the app stays closed if the server says onboarding is not done', () {
+      onForm((time) {
+        fillIn(time);
+        profile.onUpdate = () => Right(newUser(name: 'Asha Rao'));
+        unawaited(cubit.save());
+        time.flushMicrotasks();
+        expect(form().error, const AppError(ErrorType.unknown));
+        expect(form().canContinue, isTrue);
+        expect(session.state, const SessionSignedOut());
       });
     });
 

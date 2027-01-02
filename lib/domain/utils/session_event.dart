@@ -3,6 +3,9 @@ enum SessionEvent {
   /// The server ended the session, and the tokens are already cleared.
   ended,
 
+  /// The server refused a request, because onboarding is not done.
+  onboardingRequired,
+
   /// The server refuses this version of the app.
   updateRequired,
 }
