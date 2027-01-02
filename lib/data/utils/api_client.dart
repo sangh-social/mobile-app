@@ -5,7 +5,7 @@ import 'package:sangh/data/utils/auth_interceptor.dart';
 import 'package:sangh/data/utils/retry_interceptor.dart';
 import 'package:sangh/data/utils/safe_log_interceptor.dart';
 import 'package:sangh/data/utils/session_events.dart';
-import 'package:sangh/data/utils/update_required_interceptor.dart';
+import 'package:sangh/data/utils/session_gate_interceptor.dart';
 import 'package:sangh/domain/utils/flavor.dart';
 import 'package:sangh_api/sangh_api.dart';
 
@@ -32,7 +32,7 @@ SanghApi createApiClient({
     dio.interceptors.addAll([
       if (flavor == Flavor.dev) SafeLogInterceptor(),
       AppHeadersInterceptor(appVersion),
-      UpdateRequiredInterceptor(events),
+      SessionGateInterceptor(events),
     ]);
     return dio;
   }

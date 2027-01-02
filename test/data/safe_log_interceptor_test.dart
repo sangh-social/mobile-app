@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sangh/data/utils/safe_log_interceptor.dart';
+import 'package:sangh_api/sangh_api.dart';
 
 import '../helpers/fake_server.dart';
 
@@ -26,5 +27,17 @@ void main() {
       'POST /auth/email/verify 200',
       'POST /auth/email/verify 400 invalid_code $requestId',
     ]);
+  });
+
+  test('hides the username in a path', () async {
+    final lines = <String>[];
+    final dio = Dio(BaseOptions(baseUrl: 'http://localhost'))
+      ..httpClientAdapter = FakeServer((_) => json(200, {}))
+      ..interceptors.add(SafeLogInterceptor(write: lines.add));
+    await SanghApi(dio: dio, interceptors: [])
+        .getAuthApi()
+        .checkHandleAvailable(handle: 'priya.k')
+        .then<void>((_) {}, onError: (_) {}); // only the log matters here
+    expect(lines.single, startsWith('GET /handles/***/available '));
   });
 }

@@ -15,26 +15,49 @@ part 'session_state.dart';
 class SessionCubit extends Cubit<SessionState> {
   SessionCubit(this._session, this._appVersion)
     : super(const SessionSignedOut()) {
-    _events = _session.events.listen(
-      (event) => _change(switch (event) {
-        SessionEvent.ended => const SessionSignedOut(),
-        SessionEvent.updateRequired => const SessionUpdateRequired(),
-      }),
-    );
+    _events = _session.events.listen((event) {
+      switch (event) {
+        case SessionEvent.ended:
+          _askedAgain = false;
+          unawaited(_session.saveOnboarded(false)); // the next user may be new
+          _change(const SessionSignedOut());
+        case SessionEvent.onboardingRequired:
+          _openOnboarding();
+        case SessionEvent.updateRequired:
+          _change(const SessionUpdateRequired());
+      }
+    });
   }
 
   final SessionRepository _session;
   final AppVersionRepository _appVersion;
   late final StreamSubscription<SessionEvent> _events;
 
+  /// Whether the server has already sent this session back to onboarding.
+  bool _askedAgain = false;
+
   /// Reads the saved session. It needs no network, so the first screen can wait
   /// for it.
   Future<void> restore() async {
     final hasSession = await _session.hasSession();
-    if (hasSession.fold((_) => false, (saved) => saved)) {
-      _change(const SessionSignedIn());
-    }
+    if (!hasSession.fold((_) => false, (saved) => saved)) return;
+    final onboarded = await _session.isOnboarded();
+    _change(
+      SessionSignedIn(
+        onboarded: onboarded.fold((_) => false, (saved) => saved),
+      ),
+    );
   }
+
+  /// Call after a sign-in, and when onboarding is done. If saving fails, the next
+  /// start opens onboarding, which asks the server and comes back here.
+  Future<void> signedIn({required bool onboarded}) async {
+    await _session.saveOnboarded(onboarded);
+    _change(SessionSignedIn(onboarded: onboarded));
+  }
+
+  /// The repository reports the end as an event, which signs out here too.
+  Future<void> signOut() => _session.signOut();
 
   /// Without an answer the app carries on: a server that no longer supports this
   /// version refuses its requests, which leads to the same screen.
@@ -43,6 +66,16 @@ class SessionCubit extends Cubit<SessionState> {
     if (required.fold((_) => false, (required) => required)) {
       _change(const SessionUpdateRequired());
     }
+  }
+
+  /// What the phone saved was wrong. Onboarding asks the server, which may say that
+  /// it is done after all, so this happens once: a server that contradicts itself
+  /// must not send the user back and forth.
+  void _openOnboarding() {
+    if (_askedAgain || state != const SessionSignedIn(onboarded: true)) return;
+    _askedAgain = true;
+    unawaited(_session.saveOnboarded(false));
+    _change(const SessionSignedIn(onboarded: false));
   }
 
   void _change(SessionState next) {

@@ -23,7 +23,63 @@ void main() {
     setUp: () => session.saved = const Right(true),
     build: build,
     act: (cubit) => cubit.restore(),
-    expect: () => const [SessionSignedIn()],
+    expect: () => const [SessionSignedIn(onboarded: false)],
+  );
+
+  blocTest<SessionCubit, SessionState>(
+    'a saved session remembers that onboarding is done',
+    setUp: () => session
+      ..saved = const Right(true)
+      ..onboarded = const Right(true),
+    build: build,
+    act: (cubit) => cubit.restore(),
+    expect: () => const [SessionSignedIn(onboarded: true)],
+  );
+
+  blocTest<SessionCubit, SessionState>(
+    'when the onboarded flag cannot be read, onboarding asks the server',
+    setUp: () => session
+      ..saved = const Right(true)
+      ..onboarded = const Left(AppError(ErrorType.storage)),
+    build: build,
+    act: (cubit) => cubit.restore(),
+    expect: () => const [SessionSignedIn(onboarded: false)],
+  );
+
+  blocTest<SessionCubit, SessionState>(
+    'onboarding that is still required does nothing for someone signed out',
+    build: build,
+    act: (_) => session.controller.add(SessionEvent.onboardingRequired),
+    expect: () => const <SessionState>[],
+  );
+
+  blocTest<SessionCubit, SessionState>(
+    'the next session can be sent back to onboarding too',
+    build: build,
+    act: (cubit) async {
+      for (var i = 0; i < 2; i++) {
+        await cubit.signedIn(onboarded: true);
+        session.controller.add(SessionEvent.onboardingRequired);
+        await pumpEventQueue();
+        session.controller.add(SessionEvent.ended);
+        await pumpEventQueue();
+      }
+    },
+    expect: () => [
+      for (var i = 0; i < 2; i++) ...[
+        const SessionSignedIn(onboarded: true),
+        const SessionSignedIn(onboarded: false),
+        const SessionSignedOut(),
+      ],
+    ],
+  );
+
+  blocTest<SessionCubit, SessionState>(
+    'signing in is saved for the next start',
+    build: build,
+    act: (cubit) => cubit.signedIn(onboarded: true),
+    expect: () => const [SessionSignedIn(onboarded: true)],
+    verify: (_) => expect(session.onboarded.right, isTrue),
   );
 
   blocTest<SessionCubit, SessionState>(
@@ -37,9 +93,11 @@ void main() {
   blocTest<SessionCubit, SessionState>(
     'the server can end the session',
     build: build,
-    seed: () => const SessionSignedIn(),
+    setUp: () => session.onboarded = const Right(true),
+    seed: () => const SessionSignedIn(onboarded: true),
     act: (_) => session.controller.add(SessionEvent.ended),
     expect: () => const [SessionSignedOut()],
+    verify: (_) => expect(session.onboarded.right, isFalse),
   );
 
   blocTest<SessionCubit, SessionState>(

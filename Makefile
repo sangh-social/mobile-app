@@ -28,7 +28,7 @@ API      = packages/sangh_api
 SPEC_URL = https://raw.githubusercontent.com/sangh-social/api-spec/$(1)/openapi.yaml
 
 .DEFAULT_GOAL := help
-.PHONY: help setup run gen gen-check api api-check fmt fmt-check lint test secrets secrets-staged check
+.PHONY: help setup run gen gen-check api api-check fmt fmt-check lint test goldens e2e secrets secrets-staged check
 
 help: ## List the commands
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -79,16 +79,23 @@ api-check: ## Check that the API client matches its spec release
 	{ test "$$before" = "$$(sums)" || { echo "$(API) was out of date and is now rebuilt: commit it"; exit 1; }; }
 
 fmt: ## Format the code
-	$(DART) format lib test
+	$(DART) format lib test integration_test
 
 fmt-check: ## Check the formatting
-	$(DART) format --output=none --set-exit-if-changed lib test
+	$(DART) format --output=none --set-exit-if-changed lib test integration_test
 
 lint: ## Analyze the code
 	$(FLUTTER) analyze --no-pub
 
 test: ## Run every test
 	$(FLUTTER) test --no-pub
+
+goldens: ## Redraw the pictures the golden tests compare with (Linux only)
+	$(FLUTTER) test --no-pub --update-goldens test/goldens
+
+e2e: ## Sign up on a connected emulator, against a backend with an empty database
+	adb reverse tcp:8080 tcp:8080
+	$(FLUTTER) test --no-pub integration_test --flavor dev
 
 secrets: ## Scan the git history for secrets
 	$(GITLEAKS) git --no-banner --redact

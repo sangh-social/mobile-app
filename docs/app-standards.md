@@ -46,6 +46,7 @@ packages/sangh_api/        generated API client
 | Loaded data | The state holds the data itself | No `StreamBuilder` inside a `BlocConsumer` | A `Stream` in the state |
 | Failed first load | Error state with a retry button | Nothing else to show | — |
 | Failed action | The loaded data stays; the error shows as a snackbar | A failed delete must not blank the list | Error state replacing the data |
+| Failed action on a form | The fields stay; the error shows as a line on the screen, clear of the buttons | A snackbar covers the button that tries again | A snackbar |
 | Scope | One cubit per screen, created by the route; only the session cubit is app-wide | Sign-out drops the previous user's data | All cubits in `main.dart` |
 
 ## 3. Navigation

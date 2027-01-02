@@ -13,6 +13,8 @@ Flutter app for Sangh, Android and iOS. Work follows `../monolith-backend/docs/t
 - `make gen`: after changing an injected class, an asset or `lib/l10n/app_en.arb`. Commit the result; never edit it by hand.
 - `make api V=vX.Y.Z`: move to another release of the API spec and rebuild `packages/sangh_api`. Only its `lib/` is generated; never edit that by hand.
 - `make test`, `fvm flutter test test/router/app_router_test.dart`
+- `make goldens`: redraws the pictures in `test/goldens/images`. Look at them before committing.
+- `make e2e`: the sign-up test on an emulator. CI runs it against a real backend; the `e2e` job shows how to start one.
 - `make lint`, `make fmt`
 
 Always use `fvm flutter` and `fvm dart`, so the version in `.fvmrc` is used.
@@ -31,6 +33,7 @@ Always use `fvm flutter` and `fvm dart`, so the version in `.fvmrc` is used.
 
 - The interceptor order in `lib/data/utils/api_client.dart` matters, and the refresh call must use its own dio, without `AuthInterceptor`.
 - Never print or log a request or response body, an `AppError.cause` or `Tokens`. They hold personal data.
+- Emails, names and login codes are personal data too: a cubit state that holds one sets `stringify` to false.
 - Tests that touch storage or the app version call `setUpFakePhone()`; tests of HTTP behaviour use `FakeServer`, so the real interceptors run.
 
 ## Git

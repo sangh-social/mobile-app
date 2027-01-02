@@ -62,6 +62,15 @@ class AppError extends Equatable {
   /// The original exception, for debugging.
   final Object? cause;
 
+  /// The fields that an `invalid_input` error names.
+  Set<String> get badFields => switch (details?['fields']) {
+    final List<dynamic> fields => {
+      for (final field in fields)
+        if (field case {'field': final String name}) name,
+    },
+    _ => const {},
+  };
+
   @override
   List<Object?> get props => [type, code, details, requestId, retryAfter];
 }

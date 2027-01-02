@@ -4,7 +4,8 @@ import 'package:dio/dio.dart';
 import 'package:sangh/data/utils/app_error.dart';
 
 /// Prints one line per request in the dev app. It leaves out headers, bodies and
-/// query text, which hold tokens, login codes, emails and what people write.
+/// query text, which hold tokens, login codes, emails and what people write, and
+/// hides the username in a path.
 class SafeLogInterceptor extends Interceptor {
   SafeLogInterceptor({this.write = _toConsole});
 
@@ -36,5 +37,6 @@ class SafeLogInterceptor extends Interceptor {
   }
 
   String _request(RequestOptions options) =>
-      '${options.method} ${options.path}';
+      '${options.method} '
+      '${options.path.replaceFirst(RegExp('^/handles/[^/]+'), '/handles/***')}';
 }
