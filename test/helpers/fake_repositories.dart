@@ -162,3 +162,8 @@ AppError apiFailure(
     ],
   },
 );
+
+/// Answers after a moment, as a real server does, so that the screen shows that it
+/// is working first.
+Future<Either<AppError, T>> slowly<T>(Either<AppError, T> answer) =>
+    Future.delayed(const Duration(milliseconds: 100), () => answer);

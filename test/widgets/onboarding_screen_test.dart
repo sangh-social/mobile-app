@@ -21,13 +21,16 @@ void main() {
   setUpAll(loadFonts);
   setUp(() => profile = FakeProfileRepository());
 
-  Future<void> pumpScreen(WidgetTester tester) async {
+  Future<void> pumpScreen(
+    WidgetTester tester, {
+    Size size = const Size(390, 844),
+  }) async {
     final session = SessionCubit(
       FakeSessionRepository(),
       FakeAppVersionRepository(),
     );
     addTearDown(session.close);
-    setPhone(tester, const Size(390, 844));
+    setPhone(tester, size);
     await tester.pumpWidget(
       testApp(
         BlocProvider(
@@ -98,6 +101,51 @@ void main() {
     await tester.tap(find.byType(FilledButton));
     await tester.pump();
     expect(profile.calls, contains('age'));
+  });
+
+  group('after a failed save', () {
+    /// Fills in the form, closes the keyboard as the back gesture does, and taps
+    /// Continue. The field keeps the focus.
+    Future<void> save(WidgetTester tester, Size size) async {
+      await pumpScreen(tester, size: size);
+      await tester.enterText(find.byType(TextField).first, 'Asha Rao');
+      await typeHandle(tester, 'asha.r');
+      tester.testTextInput.hide();
+      for (final target in [
+        find.text("I'm 18 or older"),
+        find.byType(FilledButton),
+      ]) {
+        await tester.ensureVisible(target);
+        await tester.pumpAndSettle();
+        await tester.tap(target);
+        await tester.pump();
+      }
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('the keyboard stays closed', (tester) async {
+      profile.onConfirmAge = () =>
+          slowly(const Left(AppError(ErrorType.network)));
+      await save(tester, const Size(390, 844));
+      expect(find.textContaining('internet').hitTestable(), findsOneWidget);
+      expect(tester.testTextInput.isVisible, isFalse);
+    });
+
+    for (final (error, text) in [
+      (apiFailure('handle_taken'), '@asha.r is taken. Try another.'),
+      (
+        apiFailure('invalid_input', fields: ['name']),
+        "This name can't be used. Try another.",
+      ),
+    ]) {
+      testWidgets('a small phone scrolls to "$text"', (tester) async {
+        profile.onUpdate = () => slowly(Left(error));
+        await save(tester, const Size(320, 480));
+        expect(find.text(text).hitTestable(), findsOneWidget);
+        expect(tester.testTextInput.isVisible, isFalse);
+      });
+    }
   });
 
   for (final (size, scale) in [

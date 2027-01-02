@@ -8,6 +8,7 @@ import 'package:sangh/presentation/screens/widgets/button_spinner.dart';
 import 'package:sangh/presentation/screens/widgets/error_line.dart';
 import 'package:sangh/presentation/screens/widgets/form_page.dart';
 import 'package:sangh/presentation/utils/error_text.dart';
+import 'package:sangh/presentation/utils/keyboard.dart';
 
 /// First step of signing in. Task A4 adds the Google and Apple buttons above the
 /// email field.
@@ -30,6 +31,7 @@ class _EmailScreenState extends State<EmailScreen> {
   void _send() => context.read<EmailCubit>().send(_email.text);
 
   void _onChange(BuildContext context, EmailState state) {
+    if (state is EmailSending) closeKeyboard();
     if (state case EmailSent(:final email)) {
       context.go(AppRoutes.code, extra: email);
     }

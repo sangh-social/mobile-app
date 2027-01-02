@@ -96,7 +96,47 @@ void main() {
     }
   });
 
+  testWidgets('a failed send does not open the keyboard again', (tester) async {
+    auth.onSend = () => slowly(const Left(AppError(ErrorType.network)));
+    await pumpEmail(tester);
+    await tester.enterText(find.byType(TextField), 'asha@example.com');
+    tester.testTextInput.hide(); // as the back gesture does
+    await tester.tap(find.byType(FilledButton));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('internet connection'), findsOneWidget);
+    expect(tester.testTextInput.isVisible, isFalse);
+  });
+
   group('code', () {
+    testWidgets('after a wrong code the keyboard is there to type again', (
+      tester,
+    ) async {
+      auth.onVerify = () => slowly(Left(apiFailure('invalid_code')));
+      await pumpCode(tester);
+      await tester.enterText(find.byType(TextField), '123456');
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump();
+      expect(tester.testTextInput.isVisible, isTrue);
+    });
+
+    testWidgets('a failed resend does not open the keyboard again', (
+      tester,
+    ) async {
+      auth.onSend = () => slowly(const Left(AppError(ErrorType.network)));
+      await pumpCode(tester);
+      await tester.pump(const Duration(seconds: 30));
+      tester.testTextInput.hide();
+      await tester.tap(find.text('Resend code'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump();
+      expect(find.textContaining('internet connection'), findsOneWidget);
+      expect(tester.testTextInput.isVisible, isFalse);
+    });
+
     testWidgets('continues by itself after the sixth digit', (tester) async {
       auth.onVerify = () => Left(apiFailure('invalid_code'));
       await pumpCode(tester);

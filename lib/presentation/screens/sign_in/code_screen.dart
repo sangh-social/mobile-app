@@ -97,7 +97,9 @@ class _CodeScreenState extends State<CodeScreen> {
             CodeField(
               controller: _code,
               wrong: state is CodeWrong,
-              readOnly: busy,
+              // Not while resending: the field would open the keyboard afterwards,
+              // over the message of a failed resend.
+              readOnly: checking,
               onChanged: _onEdited,
             ),
             const SizedBox(height: 10),

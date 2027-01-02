@@ -11,6 +11,7 @@ import 'package:sangh/presentation/screens/widgets/change_email_button.dart';
 import 'package:sangh/presentation/screens/widgets/error_line.dart';
 import 'package:sangh/presentation/screens/widgets/form_page.dart';
 import 'package:sangh/presentation/utils/error_text.dart';
+import 'package:sangh/presentation/utils/keyboard.dart';
 
 class DetailsForm extends StatefulWidget {
   const DetailsForm({required this.form, super.key});
@@ -25,6 +26,31 @@ class _DetailsFormState extends State<DetailsForm> {
   // Filled with what the account has already.
   late final _name = TextEditingController(text: widget.form.name);
   late final _handle = TextEditingController(text: widget.form.handle);
+
+  final _nameField = GlobalKey();
+  final _handleField = GlobalKey();
+
+  void _save() {
+    closeKeyboard();
+    context.read<OnboardingCubit>().save();
+  }
+
+  /// A field that the server refused may be scrolled out of view.
+  @override
+  void didUpdateWidget(DetailsForm oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final form = widget.form;
+    final saved = oldWidget.form.saving && !form.saving;
+    if (!saved || !(form.nameRefused || _handleIsWrong)) return;
+    final field = form.nameRefused ? _nameField : _handleField;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      Scrollable.ensureVisible(
+        field.currentContext!,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+      );
+    });
+  }
 
   @override
   void dispose() {
@@ -51,6 +77,7 @@ class _DetailsFormState extends State<DetailsForm> {
         Text(l10n.detailsBody, style: TextStyle(color: muted)),
         const SizedBox(height: 28),
         _LabeledField(
+          key: _nameField,
           label: l10n.nameLabel,
           note: _nameNote(l10n),
           isError: form.nameTooLong || form.nameRefused,
@@ -68,6 +95,7 @@ class _DetailsFormState extends State<DetailsForm> {
         ),
         const SizedBox(height: 18),
         _LabeledField(
+          key: _handleField,
           label: l10n.handleLabel,
           note: _handleNote(l10n),
           isError: _handleIsWrong,
@@ -127,7 +155,7 @@ class _DetailsFormState extends State<DetailsForm> {
           ),
         const SizedBox(height: 14),
         FilledButton(
-          onPressed: form.canContinue ? cubit.save : null,
+          onPressed: form.canContinue ? _save : null,
           child: form.saving
               ? ButtonSpinner(label: l10n.detailsSaving)
               : Text(l10n.detailsContinue),
@@ -199,6 +227,7 @@ class _LabeledField extends StatelessWidget {
     required this.note,
     required this.isError,
     required this.field,
+    super.key,
   });
 
   final String label;
