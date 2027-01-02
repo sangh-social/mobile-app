@@ -61,13 +61,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i460.SharedPreferencesAsync>(),
       ),
     );
-    gh.lazySingleton<_i729.SessionRepository>(
-      () => _i335.SessionRepositoryImpl(
-        gh<_i252.TokenStorage>(),
-        gh<_i190.SessionEvents>(),
-        gh<_i460.SharedPreferencesAsync>(),
-      ),
-    );
     gh.lazySingleton<_i445.SanghApi>(
       () => injectableModule.api(
         gh<_i80.Flavor>(),
@@ -89,6 +82,14 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i457.AuthRepositoryImpl(
         gh<_i445.SanghApi>(),
         gh<_i252.TokenStorage>(),
+      ),
+    );
+    gh.lazySingleton<_i729.SessionRepository>(
+      () => _i335.SessionRepositoryImpl(
+        gh<_i445.SanghApi>(),
+        gh<_i252.TokenStorage>(),
+        gh<_i190.SessionEvents>(),
+        gh<_i460.SharedPreferencesAsync>(),
       ),
     );
     gh.lazySingleton<_i615.SessionCubit>(

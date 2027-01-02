@@ -7,6 +7,7 @@ import 'package:sangh/presentation/cubits/onboarding/onboarding_cubit.dart';
 import 'package:sangh/presentation/screens/onboarding/widgets/adult_checkbox.dart';
 import 'package:sangh/presentation/screens/onboarding/widgets/preview_card.dart';
 import 'package:sangh/presentation/screens/widgets/button_spinner.dart';
+import 'package:sangh/presentation/screens/widgets/change_email_button.dart';
 import 'package:sangh/presentation/screens/widgets/error_line.dart';
 import 'package:sangh/presentation/screens/widgets/form_page.dart';
 import 'package:sangh/presentation/utils/error_text.dart';
@@ -55,7 +56,7 @@ class _DetailsFormState extends State<DetailsForm> {
           isError: form.nameTooLong || form.nameRefused,
           field: TextField(
             controller: _name,
-            readOnly: form.saving,
+            readOnly: form.busy,
             keyboardType: TextInputType.name,
             textCapitalization: TextCapitalization.words,
             textInputAction: TextInputAction.next,
@@ -72,7 +73,7 @@ class _DetailsFormState extends State<DetailsForm> {
           isError: _handleIsWrong,
           field: TextField(
             controller: _handle,
-            readOnly: form.saving,
+            readOnly: form.busy,
             // Keeps the keyboard from suggesting and changing words.
             keyboardType: TextInputType.visiblePassword,
             textInputAction: TextInputAction.done,
@@ -111,7 +112,7 @@ class _DetailsFormState extends State<DetailsForm> {
         const SizedBox(height: 8),
         AdultCheckbox(
           value: form.adult,
-          onChanged: form.saving ? null : cubit.adultChanged,
+          onChanged: form.busy ? null : cubit.adultChanged,
         ),
         const SizedBox(height: 24),
         const Spacer(),
@@ -130,6 +131,11 @@ class _DetailsFormState extends State<DetailsForm> {
           child: form.saving
               ? ButtonSpinner(label: l10n.detailsSaving)
               : Text(l10n.detailsContinue),
+        ),
+        // Far enough from Continue not to be tapped by mistake.
+        const SizedBox(height: 12),
+        ChangeEmailButton(
+          onPressed: form.leaving ? null : cubit.useDifferentEmail,
         ),
       ],
     );

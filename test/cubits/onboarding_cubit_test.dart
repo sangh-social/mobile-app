@@ -12,12 +12,14 @@ import '../helpers/fake_repositories.dart';
 
 void main() {
   late FakeProfileRepository profile;
+  late FakeSessionRepository sessions;
   late SessionCubit session;
   late OnboardingCubit cubit;
 
   setUp(() {
     profile = FakeProfileRepository();
-    session = SessionCubit(FakeSessionRepository(), FakeAppVersionRepository());
+    sessions = FakeSessionRepository();
+    session = SessionCubit(sessions, FakeAppVersionRepository());
     cubit = OnboardingCubit(profile, session);
     addTearDown(session.close);
     addTearDown(cubit.close);
@@ -338,6 +340,74 @@ void main() {
         expect(form().handleStatus, HandleStatus.available);
         cubit.nameChanged('Asha');
         expect(form().canContinue, isTrue);
+      });
+    });
+  });
+
+  group('using a different email', () {
+    /// Signs out with a slow server, while [running] goes on.
+    void leave(FakeAsync time, {void Function()? running}) {
+      final logout = Completer<void>();
+      sessions.onSignOut = () => logout.future;
+      unawaited(session.signedIn(onboarded: false));
+      time.flushMicrotasks();
+      unawaited(cubit.useDifferentEmail());
+      unawaited(cubit.useDifferentEmail()); // a double tap
+      time.flushMicrotasks();
+      expect(form().leaving, isTrue);
+      expect(form().canContinue, isFalse);
+      running?.call();
+      time.elapse(const Duration(seconds: 1));
+      logout.complete();
+      time.flushMicrotasks();
+      expect(sessions.signOuts, 1);
+      expect(session.state, const SessionSignedOut());
+      expect(sessions.onboarded.right, isFalse);
+    }
+
+    test('signs out once', () => onForm(leave));
+
+    for (final (name, answer) in [
+      ('succeeds', Right<AppError, Me>(user())),
+      ('fails', const Left<AppError, Me>(AppError(ErrorType.network))),
+    ]) {
+      test('a save that $name meanwhile changes nothing', () {
+        onForm((time) {
+          fillIn(time);
+          final update = Completer<Either<AppError, Me>>();
+          profile.onUpdate = () => update.future;
+          unawaited(cubit.save());
+          time.flushMicrotasks();
+          final states = <SessionState>[];
+          final listening = session.stream.listen(states.add);
+          leave(time, running: () => update.complete(answer));
+          expect(form().error, isNull);
+          expect(
+            states,
+            isNot(contains(const SessionSignedIn(onboarded: true))),
+          );
+          unawaited(listening.cancel());
+        });
+      });
+    }
+
+    test('the username is not claimed once the user leaves', () {
+      onForm((time) {
+        fillIn(time);
+        final age = Completer<Either<AppError, Me>>();
+        profile.onConfirmAge = () => age.future;
+        unawaited(cubit.save());
+        time.flushMicrotasks();
+        leave(time, running: () => age.complete(Right(newUser())));
+        expect(profile.calls, ['age']);
+      });
+    });
+
+    test('a waiting username check is not sent', () {
+      onForm((time) {
+        cubit.handleChanged('asha.r');
+        leave(time);
+        expect(profile.calls, isEmpty);
       });
     });
   });

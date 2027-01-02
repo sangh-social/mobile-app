@@ -171,6 +171,30 @@ void main() {
       expect(find.textContaining('Welcome back'), findsOneWidget);
     });
 
+    testWidgets(
+      'leaving the details screen gives the next user a clean start',
+      (tester) async {
+        auth.onVerify = () => Right(signedIn(onboarded: false));
+        profile.onGet = () => Right(newUser(name: 'Wrong Account'));
+        await pumpApp(tester, signedIn: false);
+        await signIn(tester);
+        expect(find.text('Wrong Account'), findsWidgets);
+        await tester.ensureVisible(find.text('Use a different email'));
+        await tester.pump();
+        await tester.tap(find.text('Use a different email'));
+        await tester.pumpAndSettle();
+        expect(session.signOuts, 1);
+        expect(find.byType(EmailScreen), findsOneWidget);
+        expect(find.text('asha@example.com'), findsNothing);
+        expect(router.canPop(), isFalse);
+
+        profile.onGet = () => Right(newUser());
+        await signIn(tester);
+        expect(find.byType(OnboardingScreen), findsOneWidget);
+        expect(find.text('Wrong Account'), findsNothing);
+      },
+    );
+
     testWidgets('going back to the email keeps what was typed', (tester) async {
       auth.onVerify = () => Left(apiFailure('invalid_code'));
       await pumpApp(tester, signedIn: false);

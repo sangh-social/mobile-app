@@ -295,11 +295,11 @@ abstract class AppLocalizations {
   /// **'Resend code'**
   String get codeResend;
 
-  /// Button that goes back to the email field
+  /// Button that goes back to the email field, on the code screen and on the details screen
   ///
   /// In en, this message translates to:
   /// **'Use a different email'**
-  String get codeChangeEmail;
+  String get changeEmail;
 
   /// Under the code boxes, for a suspended account
   ///

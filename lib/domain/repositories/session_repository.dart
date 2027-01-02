@@ -12,4 +12,8 @@ abstract interface class SessionRepository {
   Future<Either<AppError, bool>> isOnboarded();
 
   Future<Either<AppError, void>> saveOnboarded(bool onboarded);
+
+  /// Ends the session on the server if it answers soon, and always on this phone.
+  /// [SessionEvent.ended] tells the rest of the app.
+  Future<void> signOut();
 }

@@ -146,7 +146,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get codeResend => 'Resend code';
 
   @override
-  String get codeChangeEmail => 'Use a different email';
+  String get changeEmail => 'Use a different email';
 
   @override
   String get accountSuspended =>

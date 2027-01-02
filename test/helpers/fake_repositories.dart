@@ -31,6 +31,17 @@ class FakeSessionRepository implements SessionRepository {
     onboarded = Right(value);
     return const Right(null);
   }
+
+  int signOuts = 0;
+  FutureOr<void> Function() onSignOut = () {};
+
+  @override
+  Future<void> signOut() async {
+    signOuts++;
+    await onSignOut();
+    saved = const Right(false);
+    controller.add(SessionEvent.ended);
+  }
 }
 
 class FakeAppVersionRepository implements AppVersionRepository {

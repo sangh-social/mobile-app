@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,6 +14,7 @@ import 'package:sangh/data/repositories/session_repository_impl.dart';
 import 'package:sangh/data/utils/api_client.dart';
 import 'package:sangh/data/utils/session_events.dart';
 import 'package:sangh/domain/utils/flavor.dart';
+import 'package:sangh/domain/utils/session_event.dart';
 import 'package:sangh_api/sangh_api.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -135,6 +138,7 @@ void main() {
 
   test('finished onboarding is remembered', () async {
     SessionRepositoryImpl session() => SessionRepositoryImpl(
+      api(),
       storage,
       SessionEvents(),
       SharedPreferencesAsync(),
@@ -142,5 +146,98 @@ void main() {
     expect((await session().isOnboarded()).right, isFalse);
     await session().saveOnboarded(true);
     expect((await session().isOnboarded()).right, isTrue);
+  });
+
+  group('signing out', () {
+    late SessionEvents events;
+    late List<SessionEvent> heard;
+
+    setUp(() {
+      setUpFakePhone(secure: savedTokens);
+      storage = createStorage();
+      events = SessionEvents();
+      heard = [];
+      events.stream.listen(heard.add);
+    });
+
+    Future<void> signOut() => SessionRepositoryImpl(
+      createApiClient(
+        flavor: Flavor.prod,
+        appVersion: '0.1.0',
+        storage: storage,
+        events: events,
+        adapter: server,
+      ),
+      storage,
+      events,
+      SharedPreferencesAsync(),
+    ).signOut();
+
+    Future<void> expectSignedOut() async {
+      await pumpEventQueue();
+      expect(heard, [SessionEvent.ended]);
+      expect(await storage.read(), isNull);
+      expect(await createStorage().read(), isNull); // also after a restart
+    }
+
+    test('ends the session on the server, then on the phone', () async {
+      server.answer = (_) => ResponseBody.fromString('', 204);
+      await signOut();
+      expect(server.requests.single.path, '/auth/logout');
+      expect(server.sentTokens, ['Bearer old']);
+      await expectSignedOut();
+    });
+
+    test('refreshes an expired token first', () async {
+      server.answer = (request) => switch (request) {
+        _ when request.path == '/auth/refresh' => tokenPair('new', 'r2'),
+        _ when request.headers['Authorization'] == 'Bearer new' =>
+          ResponseBody.fromString('', 204),
+        _ => apiError(401, 'token_expired'),
+      };
+      await signOut();
+      expect(server.sentTokens.last, 'Bearer new');
+      await expectSignedOut();
+    });
+
+    final failures = <String, ResponseBody Function(RequestOptions)>{
+      'the server fails': (_) => apiError(500, 'internal'),
+      'the session was over already': (_) => apiError(401, 'unauthenticated'),
+      'there is no network': (request) => throw DioException.connectionError(
+        requestOptions: request,
+        reason: 'offline',
+      ),
+    };
+    for (final MapEntry(key: name, value: answer) in failures.entries) {
+      test('clears the phone when $name', () async {
+        server.answer = answer;
+        await signOut();
+        await expectSignedOut();
+      });
+    }
+
+    test('does not wait long, and a late answer changes nothing', () {
+      fakeAsync((time) {
+        final late = Completer<ResponseBody>();
+        server.answer = (_) => late.future;
+        var done = false;
+        unawaited(signOut().then((_) => done = true));
+        time.elapse(const Duration(seconds: 3));
+        expect(done, isTrue);
+        expect(heard, [SessionEvent.ended]);
+
+        // Someone signs in before the old request is answered.
+        const next = Tokens(access: 'a9', refresh: 'r9');
+        unawaited(storage.save(next));
+        late.complete(apiError(401, 'token_expired'));
+        time.elapse(const Duration(minutes: 1));
+        expect(server.requests, hasLength(1));
+        expect(heard, hasLength(1));
+        Tokens? saved;
+        unawaited(storage.read().then((tokens) => saved = tokens));
+        time.flushMicrotasks();
+        expect(saved, next);
+      });
+    });
   });
 }

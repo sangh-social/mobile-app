@@ -34,6 +34,7 @@ final class OnboardingForm extends OnboardingState {
     this.handleStatus = HandleStatus.empty,
     this.handleError,
     this.saving = false,
+    this.leaving = false,
     this.error,
   });
 
@@ -56,6 +57,9 @@ final class OnboardingForm extends OnboardingState {
 
   final bool saving;
 
+  /// Signing out, to use another email.
+  final bool leaving;
+
   /// Why the last save failed, unless a field shows it.
   final AppError? error;
 
@@ -67,7 +71,9 @@ final class OnboardingForm extends OnboardingState {
       !nameRefused &&
       handleStatus == HandleStatus.available &&
       adult &&
-      !saving;
+      !busy;
+
+  bool get busy => saving || leaving;
 
   /// [handleError] and [error] are about the last call only, so they are not kept.
   OnboardingForm copyWith({
@@ -78,6 +84,7 @@ final class OnboardingForm extends OnboardingState {
     HandleStatus? handleStatus,
     AppError? handleError,
     bool? saving,
+    bool? leaving,
     AppError? error,
   }) => OnboardingForm(
     name: name ?? this.name,
@@ -87,6 +94,7 @@ final class OnboardingForm extends OnboardingState {
     handleStatus: handleStatus ?? this.handleStatus,
     handleError: handleStatus == null ? this.handleError : handleError,
     saving: saving ?? this.saving,
+    leaving: leaving ?? this.leaving,
     error: error,
   );
 
@@ -99,6 +107,7 @@ final class OnboardingForm extends OnboardingState {
     handleStatus,
     handleError,
     saving,
+    leaving,
     error,
   ];
 }

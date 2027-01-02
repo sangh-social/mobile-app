@@ -100,6 +100,35 @@ void main() {
     expect(profile.calls, contains('age'));
   });
 
+  for (final (size, scale) in [
+    (const Size(390, 844), 1.0),
+    (const Size(320, 568), 1.0),
+    (const Size(320, 568), 2.0),
+  ]) {
+    testWidgets('the way out is clear of Continue at $size, text x$scale', (
+      tester,
+    ) async {
+      await pumpScreen(tester);
+      setPhone(tester, size, textScale: scale);
+      await tester.pumpAndSettle();
+      final way = find.widgetWithText(TextButton, 'Use a different email');
+      await tester.ensureVisible(way);
+      await tester.pumpAndSettle();
+      expect(way.hitTestable(), findsOneWidget);
+      expect(
+        tester.getRect(way).top,
+        greaterThanOrEqualTo(
+          tester.getRect(find.byType(FilledButton)).bottom + 12,
+        ),
+      );
+      expect(tester.getSize(way).height, greaterThanOrEqualTo(48));
+      await tester.tap(way);
+      await tester.pump();
+      // One tap is enough; the phone may wait a moment for the server.
+      expect(tester.widget<TextButton>(way).enabled, isFalse);
+    });
+  }
+
   testWidgets('says what is wrong with a username', (tester) async {
     await pumpScreen(tester);
     for (final (typed, text) in [

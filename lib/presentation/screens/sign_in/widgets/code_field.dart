@@ -106,9 +106,9 @@ class CodeField extends StatelessWidget {
   }
 }
 
-/// Keeps only digits, of any script, so a code pasted as `123 456` works. When there are more
-/// than six, the new ones replace the old: typing after a wrong code starts again,
-/// and a pasted code wins over what was typed.
+/// Keeps only digits, of any script, so a code pasted as `123 456` works. When
+/// there are more than six, the new ones replace the old: typing after a wrong code
+/// starts again, and a pasted code wins over what was typed.
 @visibleForTesting
 class CodeFormatter extends TextInputFormatter {
   @override

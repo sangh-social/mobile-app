@@ -7,6 +7,7 @@ import 'package:sangh/l10n/app_localizations.dart';
 import 'package:sangh/presentation/cubits/sign_in/code_cubit.dart';
 import 'package:sangh/presentation/screens/sign_in/widgets/code_field.dart';
 import 'package:sangh/presentation/screens/sign_in/widgets/resend_button.dart';
+import 'package:sangh/presentation/screens/widgets/change_email_button.dart';
 import 'package:sangh/presentation/screens/widgets/error_line.dart';
 import 'package:sangh/presentation/screens/widgets/form_page.dart';
 import 'package:sangh/presentation/utils/error_text.dart';
@@ -128,15 +129,7 @@ class _CodeScreenState extends State<CodeScreen> {
             ],
             const SizedBox(height: 24),
             const Spacer(),
-            TextButton(
-              onPressed: checking ? null : () => context.pop(),
-              style: TextButton.styleFrom(
-                foregroundColor: colors.onSurfaceVariant,
-                textStyle: theme.textTheme.titleSmall,
-                minimumSize: const Size(0, 48),
-              ),
-              child: Text(l10n.codeChangeEmail, textAlign: TextAlign.center),
-            ),
+            ChangeEmailButton(onPressed: checking ? null : () => context.pop()),
           ],
         );
       },

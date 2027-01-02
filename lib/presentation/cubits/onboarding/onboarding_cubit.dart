@@ -83,7 +83,7 @@ class OnboardingCubit extends Cubit<OnboardingState> {
 
     if (!_ageSaved) {
       final age = await _profile.confirmAge();
-      if (isClosed) return;
+      if (_left) return;
       if (age.isLeft) return _saveFailed(age.left);
       _ageSaved = true;
     }
@@ -92,6 +92,7 @@ class OnboardingCubit extends Cubit<OnboardingState> {
       name: form.name.trim(),
       handle: form.handle,
     );
+    if (_left) return; // or it would sign in again
     if (saved.isLeft) return _saveFailed(saved.left);
     if (!saved.right.onboarded) {
       return _saveFailed(const AppError(ErrorType.unknown));
@@ -99,9 +100,26 @@ class OnboardingCubit extends Cubit<OnboardingState> {
     await _session.signedIn(onboarded: true);
   }
 
+  /// For someone who signed in with the wrong email. It also works while saving:
+  /// whatever the server still answers is then ignored.
+  Future<void> useDifferentEmail() async {
+    final form = state;
+    if (form is! OnboardingForm || form.leaving) return;
+    _pause?.cancel();
+    emit(form.copyWith(leaving: true));
+    await _session.signOut();
+  }
+
+  /// The user is on the way out, or gone.
+  bool get _left => switch (state) {
+    _ when isClosed => true,
+    OnboardingForm(:final leaving) => leaving,
+    _ => false,
+  };
+
   void _saveFailed(AppError error) {
     final form = state;
-    if (isClosed || form is! OnboardingForm) return;
+    if (form is! OnboardingForm) return;
     final bad = error.badFields;
     emit(switch (error.code) {
       'handle_taken' => form.copyWith(
@@ -122,7 +140,7 @@ class OnboardingCubit extends Cubit<OnboardingState> {
     final result = await _profile.checkHandle(handle);
     final form = state;
     // The user may have typed on since, and then this answer is out of date.
-    if (isClosed || form is! OnboardingForm || form.handle != handle) return;
+    if (_left || form is! OnboardingForm || form.handle != handle) return;
     emit(
       result.fold(
         (error) => form.copyWith(

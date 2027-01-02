@@ -46,7 +46,12 @@ void main() {
       events: events,
       adapter: server,
     );
-    sessions = SessionRepositoryImpl(storage, events, SharedPreferencesAsync());
+    sessions = SessionRepositoryImpl(
+      api,
+      storage,
+      events,
+      SharedPreferencesAsync(),
+    );
     await sessions.saveOnboarded(true);
     final cubit = SessionCubit(sessions, FakeAppVersionRepository());
     addTearDown(cubit.close);

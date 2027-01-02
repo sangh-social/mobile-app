@@ -56,6 +56,9 @@ class SessionCubit extends Cubit<SessionState> {
     _change(SessionSignedIn(onboarded: onboarded));
   }
 
+  /// The repository reports the end as an event, which signs out here too.
+  Future<void> signOut() => _session.signOut();
+
   /// Without an answer the app carries on: a server that no longer supports this
   /// version refuses its requests, which leads to the same screen.
   Future<void> checkVersion() async {
