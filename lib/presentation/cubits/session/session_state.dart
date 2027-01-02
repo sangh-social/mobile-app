@@ -12,7 +12,13 @@ final class SessionSignedOut extends SessionState {
 }
 
 final class SessionSignedIn extends SessionState {
-  const SessionSignedIn();
+  const SessionSignedIn({required this.onboarded});
+
+  /// False until the user's age, name and username are saved.
+  final bool onboarded;
+
+  @override
+  List<Object?> get props => [onboarded];
 }
 
 /// This version is too old to use. Only installing a new one ends it.

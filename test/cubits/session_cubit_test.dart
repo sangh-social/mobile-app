@@ -23,7 +23,25 @@ void main() {
     setUp: () => session.saved = const Right(true),
     build: build,
     act: (cubit) => cubit.restore(),
-    expect: () => const [SessionSignedIn()],
+    expect: () => const [SessionSignedIn(onboarded: false)],
+  );
+
+  blocTest<SessionCubit, SessionState>(
+    'a saved session remembers that onboarding is done',
+    setUp: () => session
+      ..saved = const Right(true)
+      ..onboarded = const Right(true),
+    build: build,
+    act: (cubit) => cubit.restore(),
+    expect: () => const [SessionSignedIn(onboarded: true)],
+  );
+
+  blocTest<SessionCubit, SessionState>(
+    'signing in is saved for the next start',
+    build: build,
+    act: (cubit) => cubit.signedIn(onboarded: true),
+    expect: () => const [SessionSignedIn(onboarded: true)],
+    verify: (_) => expect(session.onboarded.right, isTrue),
   );
 
   blocTest<SessionCubit, SessionState>(
@@ -37,9 +55,11 @@ void main() {
   blocTest<SessionCubit, SessionState>(
     'the server can end the session',
     build: build,
-    seed: () => const SessionSignedIn(),
+    setUp: () => session.onboarded = const Right(true),
+    seed: () => const SessionSignedIn(onboarded: true),
     act: (_) => session.controller.add(SessionEvent.ended),
     expect: () => const [SessionSignedOut()],
+    verify: (_) => expect(session.onboarded.right, isFalse),
   );
 
   blocTest<SessionCubit, SessionState>(

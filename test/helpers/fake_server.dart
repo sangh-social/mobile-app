@@ -74,19 +74,38 @@ ResponseBody appConfig({required String min}) {
 Map<String, Object?> meJson({
   String status = 'active',
   List<String> methods = const ['email'],
+  String? name = 'Priya',
+  String? handle = 'priya.k',
+  bool ageConfirmed = true,
+  bool onboarded = true,
 }) => {
   'user': {
     'id': '0192f3a1-7c4e-7b21-9d53-2f6a8c1e4b70',
-    'handle': 'priya.k',
-    'name': 'Priya',
+    'handle': handle,
+    'name': name,
     'bio': null,
     'photo_url': null,
     'email': 'priya@example.com',
     'status': status,
-    'age_confirmed': true,
-    'onboarded': true,
+    'age_confirmed': ageConfirmed,
+    'onboarded': onboarded,
     'handle_changeable_at': null,
     'sign_in_methods': methods,
     'created_at': '2026-12-03T10:00:00.123Z',
   },
 };
+
+Map<String, Object?> signInJson({
+  Map<String, Object?>? user,
+  bool restored = false,
+}) {
+  final me = user ?? meJson();
+  return {
+    'access_token': 'a1',
+    'refresh_token': 'r1',
+    'access_token_expires_at': '2026-12-03T10:15:00.123Z',
+    ...me,
+    'onboarding_required': !((me['user']! as Map)['onboarded'] as bool),
+    'restored': restored,
+  };
+}

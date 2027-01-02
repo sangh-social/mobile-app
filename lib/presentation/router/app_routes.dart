@@ -6,5 +6,8 @@ class AppRoutes {
   static const groups = '/groups';
   static const search = '/search';
   static const notifications = '/notifications';
+  static const signIn = '/sign-in';
+  static const code = '/sign-in/code';
+  static const onboarding = '/onboarding';
   static const update = '/update';
 }

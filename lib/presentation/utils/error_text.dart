@@ -17,6 +17,12 @@ String errorText(AppLocalizations l10n, AppError error) {
   };
 }
 
+/// For a code that could not be emailed.
+String sendCodeErrorText(AppLocalizations l10n, AppError error) =>
+    error.code == 'service_unavailable'
+    ? l10n.codeNotSent
+    : errorText(l10n, error);
+
 /// Rounds up, so that the user never tries too early.
 String _tryAgainIn(AppLocalizations l10n, Duration? wait) {
   if (wait == null) return l10n.errorRateLimited;

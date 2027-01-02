@@ -27,11 +27,20 @@ class $AssetsFontsGen {
 class $AssetsIconsGen {
   const $AssetsIconsGen();
 
+  /// File path: assets/icons/alert.svg
+  SvgGenImage get alert => const SvgGenImage('assets/icons/alert.svg');
+
+  /// File path: assets/icons/check.svg
+  SvgGenImage get check => const SvgGenImage('assets/icons/check.svg');
+
   /// File path: assets/icons/feed.svg
   SvgGenImage get feed => const SvgGenImage('assets/icons/feed.svg');
 
   /// File path: assets/icons/groups.svg
   SvgGenImage get groups => const SvgGenImage('assets/icons/groups.svg');
+
+  /// File path: assets/icons/mail.svg
+  SvgGenImage get mail => const SvgGenImage('assets/icons/mail.svg');
 
   /// File path: assets/icons/notifications.svg
   SvgGenImage get notifications =>
@@ -41,7 +50,15 @@ class $AssetsIconsGen {
   SvgGenImage get search => const SvgGenImage('assets/icons/search.svg');
 
   /// List of all assets
-  List<SvgGenImage> get values => [feed, groups, notifications, search];
+  List<SvgGenImage> get values => [
+    alert,
+    check,
+    feed,
+    groups,
+    mail,
+    notifications,
+    search,
+  ];
 }
 
 class $AssetsImagesGen {

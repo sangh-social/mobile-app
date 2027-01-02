@@ -7,4 +7,9 @@ abstract interface class SessionRepository {
 
   /// Whether a session is saved on this phone.
   Future<Either<AppError, bool>> hasSession();
+
+  /// What [saveOnboarded] saved last, so that the app can start without a network.
+  Future<Either<AppError, bool>> isOnboarded();
+
+  Future<Either<AppError, void>> saveOnboarded(bool onboarded);
 }

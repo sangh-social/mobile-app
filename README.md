@@ -1,6 +1,6 @@
 # Sangh mobile app
 
-The Flutter app (Android and iOS) for Sangh, a group-first social app. It is at an early stage: the app opens and its four tabs are placeholders.
+The Flutter app (Android and iOS) for Sangh, a group-first social app. It is at an early stage: you can sign in with an emailed code and set up your profile, and then see an empty feed.
 
 ## Start
 
